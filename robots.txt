@@ -8,6 +8,7 @@ Disallow: /admin/
 Disallow: /admin-login.html
 Disallow: /exercise/
 Disallow: /bgp/
+Disallow: /cognitive/
 
 # Sitemap
 Sitemap: https://heqinghealth.com/sitemap.xml

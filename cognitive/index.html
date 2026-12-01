@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#4a2e1a">
+<title>長輩認知訓練小遊戲｜禾青醫電</title>
+<style>
+  :root { --ink:#2a1a0f; --paper:#fbf3e4; --wood-dark:#3a2414; --accent:#e9a23b; --muted:#6a4a2e; --bad:#b3261e; --ok:#2e7d32;
+          --font:"Microsoft JhengHei","PingFang TC","Noto Sans TC","Heiti TC",sans-serif; }
+  * { box-sizing:border-box; }
+  html,body { margin:0; min-height:100%; }
+  body { font-family:var(--font); color:var(--ink); min-height:100vh; min-height:100dvh; display:flex; align-items:center; justify-content:center; padding:24px 16px;
+         background-color:#5a3a22; background-image:repeating-linear-gradient(178deg,rgba(0,0,0,.10) 0 2px,transparent 2px 29px),linear-gradient(180deg,#6a4428,#4a2e1a); }
+  .card { width:100%; max-width:460px; background:var(--paper); border:5px solid var(--wood-dark); border-radius:22px; box-shadow:0 8px 0 rgba(0,0,0,.35); padding:28px 24px 22px; text-align:center; }
+  h1 { margin:0; font-size:clamp(22px, 7vw, 32px); letter-spacing:.04em; white-space:nowrap; }
+  .sub { margin:8px 0 22px; font-size:19px; color:var(--muted); font-weight:bold; line-height:1.5; }
+  input { width:100%; font:inherit; font-size:28px; letter-spacing:.08em; text-align:center; text-transform:uppercase; padding:14px 10px; border:4px solid var(--wood-dark); border-radius:14px; background:#fff; color:var(--ink); }
+  input:focus { outline:none; border-color:var(--accent); }
+  button { margin-top:16px; width:100%; font:inherit; font-size:28px; font-weight:bold; padding:14px; border:0; border-radius:14px; background:var(--accent); color:var(--wood-dark); box-shadow:0 6px 0 #a8701f; cursor:pointer; }
+  button:active { transform:translateY(4px); box-shadow:0 2px 0 #a8701f; }
+  button:disabled { opacity:.6; cursor:default; }
+  #status { min-height:28px; margin-top:16px; font-size:20px; font-weight:bold; line-height:1.5; }
+  #status.err { color:var(--bad); } #status.ok { color:var(--ok); }
+  .hidden { display:none !important; }
+  .foot { margin-top:20px; font-size:15px; color:var(--muted); line-height:1.6; }
+  .foot a { color:var(--muted); }
+  .spin { display:inline-block; width:22px; height:22px; border:4px solid #d9c3a0; border-top-color:var(--accent); border-radius:50%; animation:s 1s linear infinite; vertical-align:-4px; margin-right:8px; }
+  @keyframes s { to { transform:rotate(360deg); } }
+</style>
+</head>
+<body>
+<main class="card">
+  <h1>長輩認知訓練小遊戲</h1>
+  <p class="sub">請輸入授權碼開始使用</p>
+  <form id="form" class="hidden" autocomplete="off">
+    <input id="code" type="text" inputmode="text" autocapitalize="characters" spellcheck="false" placeholder="授權碼" aria-label="授權碼">
+    <button id="btn" type="submit">確認</button>
+  </form>
+  <div id="status" role="status"></div>
+  <p class="foot">禾青醫電股份有限公司<br>購買或續約請洽 <a href="tel:+886911102789">0911-102-789</a></p>
+</main>
+<script>
+'use strict';
+// 授權流程照 iCope（/icope/license.js）：網址可帶授權碼（#碼、/cognitive/碼、?code=碼），
+// 驗證過記在本機、每 20 小時向雲端確認一次，離線時以本機到期日為準。
+// 不同的是遊戲檔加密：驗證成功時雲端給的金鑰存進 IndexedDB，由 /cognitive/sw.js 解密遊戲。
+const VALIDATE_URL = 'https://bodygo-web-backend-anfsetcnf4g9g8cq.eastasia-01.azurewebsites.net/api/cognitive/validate';
+const RECHECK_HOURS = 20;
+const HOME = '/cognitive/g/index.html';
+
+const $ = (id) => document.getElementById(id);
+const form = $('form'), input = $('code'), btn = $('btn');
+function status(msg, kind, spin) { $('status').className = kind || ''; $('status').innerHTML = (spin ? '<span class="spin"></span>' : '') + msg; }
+function showForm(focus) { form.classList.remove('hidden'); if (focus) input.focus(); }
+
+function idb() {
+  return new Promise((res, rej) => {
+    const r = indexedDB.open('cog-web', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('kv');
+    r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+  });
+}
+async function idbGet(k) { const db = await idb(); return new Promise((res) => { const q = db.transaction('kv').objectStore('kv').get(k); q.onsuccess = () => res(q.result); q.onerror = () => res(undefined); }); }
+async function idbSet(k, v) { const db = await idb(); return new Promise((res, rej) => { const t = db.transaction('kv', 'readwrite'); t.objectStore('kv').put(v, k); t.oncomplete = () => res(); t.onerror = () => rej(t.error); }); }
+async function idbDel(k) { const db = await idb(); return new Promise((res) => { const t = db.transaction('kv', 'readwrite'); t.objectStore('kv').delete(k); t.oncomplete = () => res(); t.onerror = () => res(); }); }
+
+const todayTW = () => new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10);
+const params = new URLSearchParams(location.search);
+// 授權後要去的頁面：只接受 /cognitive/g/ 底下，避免被帶去別的網站
+const nextRaw = params.get('next') || '';
+const NEXT = nextRaw.startsWith('/cognitive/g/') ? nextRaw : HOME;
+
+function reasonText(d) {
+  if (d.reason === 'EXPIRED') return `此授權碼已於 ${d.expiryDate} 到期，請洽禾青醫電續約`;
+  if (d.reason === 'DISABLED') return '此授權碼已停用，請洽禾青醫電';
+  return '授權碼不正確，請確認後再試';
+}
+
+async function remoteValidate(code) {
+  const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 12000);
+  try {
+    const r = await fetch(VALIDATE_URL + '?code=' + encodeURIComponent(code), { signal: ctl.signal });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    return await r.json();
+  } finally { clearTimeout(t); }
+}
+
+async function enter(lic, note) {
+  status((note ? note + '<br>' : '') + '載入遊戲中…', 'ok', true);
+  try {
+    const reg = await navigator.serviceWorker.register('/cognitive/sw.js', { scope: '/cognitive/' });
+    await navigator.serviceWorker.ready;
+    (reg.active || navigator.serviceWorker.controller)?.postMessage('reset');
+  } catch (e) {
+    status('這個瀏覽器無法開啟遊戲，請改用 Chrome 或 Safari 開啟這個網址。', 'err');
+    return;
+  }
+  setTimeout(() => location.replace(NEXT), note ? 1500 : 300);
+}
+
+async function validateAndEnter(code) {
+  code = code.trim().toUpperCase();
+  if (!code) return;
+  btn.disabled = true; status('驗證中…', '', true);
+  try {
+    const d = await remoteValidate(code);
+    if (d.valid && d.key) {
+      const lic = { code, expiryDate: d.expiryDate, key: d.key, lastValidated: new Date().toISOString() };
+      await idbSet('license', lic);
+      const note = d.daysLeft <= 14 ? `授權將於 ${d.expiryDate} 到期（剩 ${d.daysLeft} 天）` : '';
+      return enter(lic, note);
+    }
+    await idbDel('license');
+    showForm(false); input.value = code; status(reasonText(d), 'err'); input.select();
+  } catch {
+    showForm(false); input.value = code; status('無法連線到驗證伺服器，請確認網路後再試。', 'err');
+  }
+  btn.disabled = false;
+}
+
+form.addEventListener('submit', (e) => { e.preventDefault(); validateAndEnter(input.value); });
+
+(async function main() {
+  if (!('serviceWorker' in navigator) || !window.indexedDB || !window.crypto?.subtle) {
+    status('這個瀏覽器無法開啟遊戲。<br>若是從 LINE 打開，請點右上角「⋯」選「用預設瀏覽器開啟」。', 'err');
+    return;
+  }
+  // 網址帶的授權碼：#碼 → /cognitive/碼 → ?code=碼
+  const seg = location.pathname.split('/').filter(Boolean);
+  const pathCode = seg.length === 2 && seg[0] === 'cognitive' && seg[1] !== 'index.html' ? decodeURIComponent(seg[1]) : '';
+  const urlCode = (location.hash.slice(1) || pathCode || params.get('code') || '').trim().toUpperCase();
+
+  let lic;
+  try { lic = await idbGet('license'); } catch { lic = null; }
+
+  if (urlCode && (!lic || lic.code !== urlCode)) return validateAndEnter(urlCode);
+
+  if (lic && lic.key && lic.expiryDate >= todayTW()) {
+    const stale = !lic.lastValidated || (Date.now() - Date.parse(lic.lastValidated)) / 3600e3 > RECHECK_HOURS;
+    if (!stale) return enter(lic);
+    status('確認授權中…', '', true);
+    try {
+      const d = await remoteValidate(lic.code);
+      if (d.valid && d.key) {
+        lic = { ...lic, expiryDate: d.expiryDate, key: d.key, lastValidated: new Date().toISOString() };
+        await idbSet('license', lic);
+        return enter(lic, d.daysLeft <= 14 ? `授權將於 ${d.expiryDate} 到期（剩 ${d.daysLeft} 天）` : '');
+      }
+      await idbDel('license');
+      showForm(true); input.value = lic.code; status(reasonText(d), 'err');
+      return;
+    } catch {
+      return enter(lic); // 離線：沿用本機授權
+    }
+  }
+
+  if (lic && lic.expiryDate < todayTW()) status(`授權已於 ${lic.expiryDate} 到期，請連上網路重新確認或輸入新的授權碼`, 'err');
+  else if (params.get('r') === 'key') status('授權需要重新確認，請再輸入一次授權碼', 'err');
+  if (lic) input.value = lic.code;
+  showForm(true);
+})();
+</script>
+</body>
+</html>

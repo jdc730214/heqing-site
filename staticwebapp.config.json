@@ -43,6 +43,44 @@
       "rewrite": "/icope/index.html"
     },
     {
+      "route": "/cognitive",
+      "rewrite": "/cognitive/index.html"
+    },
+    {
+      "route": "/cognitive/index.html",
+      "headers": {
+        "Cache-Control": "no-cache"
+      }
+    },
+    {
+      "route": "/cognitive/sw.js",
+      "headers": {
+        "Cache-Control": "no-cache"
+      }
+    },
+    {
+      "route": "/cognitive/p/m.bin",
+      "headers": {
+        "Cache-Control": "no-cache"
+      }
+    },
+    {
+      "route": "/cognitive/p/*",
+      "headers": {
+        "Cache-Control": "public, max-age=31536000, immutable"
+      }
+    },
+    {
+      "route": "/cognitive/g/*",
+      "headers": {
+        "Cache-Control": "no-cache"
+      }
+    },
+    {
+      "route": "/cognitive/*",
+      "rewrite": "/cognitive/index.html"
+    },
+    {
       "route": "/bodygo3_0",
       "rewrite": "/bodygo3_0/operator-manual.html"
     },
@@ -127,7 +165,8 @@
       "/bodygo3_0/DM/frames/銀髮上肢肌耐力/*",
       "/azure-cost/*",
       "/exercise/*",
-      "/bgp/*"
+      "/bgp/*",
+      "/cognitive/*"
     ]
   }
 }
