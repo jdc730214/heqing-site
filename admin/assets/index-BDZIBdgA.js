@@ -482,7 +482,7 @@ ${s}`);return}throw Ci(e.error,e.error_description,e.suberror)?new xe(e.error,e.
         <div class="mb-3">
           <label class="form-label"><i class="bi bi-heart-pulse text-danger me-1"></i>3 分鐘休息心率（bpm）</label>
           <input type="number" class="form-control" id="u-restingHr" placeholder="留空不變更" min="30" max="220" />
-          <div class="form-text">有些場域會先用自己器具量好休息心率，可在此代填；病患登入 App 後即可直接訓練，不必再自己量 3 分鐘（此值 30 天內有效）。${s}</div>
+          <div class="form-text">有些場域會先用自己器具量好休息心率，可在此代填；病患登入 App 後即可直接訓練，不必再自己量 3 分鐘。代填等同病患完成一次量測：App 每 28 天一輪、每輪需量測一次，之後可由病患自行量測或由院所再次代填。${s}</div>
         </div>
         <div class="row">
           <div class="col mb-3">
