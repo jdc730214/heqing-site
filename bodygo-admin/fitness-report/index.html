@@ -1,0 +1,1891 @@
+<!doctype html>
+<html lang="zh-TW">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="google" content="notranslate" />
+    <meta name="viewport" content="width=794px" />
+    <title>體適能評估報告</title>
+    <meta name="robots" content="noindex" />
+    <style>:root{--logo-src:url("images/logo.webp");--logo-top-report: 20px;--logo-left-report: 10px;--logo-w-report: 200px;--logo-h-report: 80px;} .hdr-btns{display:none!important}</style>
+    
+    
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,600;0,700;0,800;1,400&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --color-male: #4f46e5;
+        --color-female: #b13e7a;
+
+        /* ── 雷達圖位移 Radar chart offset (SVG units) ── */
+        --radar-offset-x: 15; /* 正值→右  負值→左  Positive=right  Negative=left  */
+        --radar-offset-y: -10; /* 正值→下  負值→上  Positive=down   Negative=up    */
+      }
+
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      body {
+        font-family: "Inter", "Noto Sans TC", sans-serif;
+        background: #d1d5db; /* 性別色由 JS 覆寫 */
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding: 24px;
+        gap: 24px;
+      }
+
+      /* ─── A4 Page ──────────────────────────────────────────── */
+      .page {
+        width: 794px;
+        height: 1123px;
+        background: #f0effa;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        box-shadow: 0 4px 24px rgba(0, 0, 0, 0.18);
+        flex-shrink: 0;
+      }
+
+      /* ─── Header (full) ────────────────────────────────────── */
+      .header {
+        width: 100%;
+        height: 108px;
+        background: #4f46e5;
+        position: relative;
+        overflow: hidden;
+        flex-shrink: 0;
+      }
+      /* Slim header for page 2+ */
+      .header-slim {
+        height: 87px;
+      }
+      .hdr-logo {
+        position: absolute;
+        left: var(--logo-left-report);
+        top: var(--logo-top-report);
+        width: var(--logo-w-report);
+        height: var(--logo-h-report);
+        border-radius: 8px;
+        overflow: hidden;
+        background-image: var(--logo-src);
+        background-size: contain;
+        background-repeat: no-repeat;
+        background-position: center;
+      }
+      .header-slim .hdr-logo {
+        left: var(--logo-left-report);
+        top: var(--logo-top-report);
+        width: var(--logo-w-report);
+        height: calc(var(--logo-h-report) - 20px);
+      }
+      .hdr-logo img {
+        display: none;
+      }
+      .hdr-brand {
+        position: absolute;
+        left: 226px;
+        top: 18px;
+        color: #c7d2fe;
+        font-size: 16px;
+        font-weight: 700;
+        letter-spacing: 2px;
+      }
+      .header-slim .hdr-brand {
+        left: 226px;
+        top: 6px;
+      }
+      .hdr-title {
+        position: absolute;
+        left: 226px;
+        top: 45px;
+        color: #fff;
+        font-size: 21px;
+        font-weight: 800;
+      }
+      .header-slim .hdr-title {
+        left: 226px;
+        top: 22px;
+        font-size: 18px;
+      }
+      .hdr-sub {
+        position: absolute;
+        left: 226px;
+        top: 84px;
+        color: #a5b4fc;
+        font-size: 13px;
+      }
+      .header-slim .hdr-sub {
+        display: none;
+      }
+      .hdr-badge {
+        position: absolute;
+        right: 16px;
+        top: 20px;
+        width: 84px;
+        height: 68px;
+        background: #1e1b4b;
+        border-radius: 12px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 2px;
+      }
+      .header-slim .hdr-badge {
+        display: none;
+      }
+      .badge-lbl {
+        color: #818cf8;
+        font-size: 9px;
+        font-weight: 600;
+        letter-spacing: 0.5px;
+      }
+      .badge-score {
+        color: #fff;
+        font-size: 38px;
+        font-weight: 800;
+        letter-spacing: -1px;
+        line-height: 1;
+      }
+      .badge-dots {
+        display: flex;
+        gap: 4px;
+        margin-top: 2px;
+      }
+      .badge-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: #312e81;
+      }
+      .badge-dot.on {
+        background: #818cf8;
+      }
+
+      /* ─── InfoRow ───────────────────────────────────────────── */
+      .info-row {
+        display: flex;
+        gap: 10px;
+        padding: 10px 12px;
+        height: 256px;
+        flex-shrink: 0;
+        align-items: stretch; /* 強制兩張卡片等高 Force equal height */
+      }
+
+      /* Profile Card */
+      .profile-card {
+        width: 296px;
+        min-width: 296px;
+        background: #fff;
+        border-radius: 14px;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+        align-self: stretch; /* 撐滿列高，與雷達圖卡等高 */
+      }
+      .prf-accent {
+        height: 8px;
+        background: #4f46e5;
+        flex-shrink: 0;
+      }
+      .prf-body {
+        display: flex;
+        gap: 8px;
+        padding: 10px 10px 8px;
+        flex: 1;
+      }
+      .prf-fig {
+        width: 72px;
+        flex-shrink: 0;
+        align-self: stretch;
+        display: flex;
+        align-items: stretch;
+        margin-top: 20px;
+      }
+      .prf-fig img {
+        width: 72px;
+        height: 80%;
+        border-radius: 12px;
+        object-fit: contain;
+        object-position: bottom;
+        display: block;
+      }
+      .prf-data {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+      }
+      .prf-name {
+        font-size: 25px;
+        font-weight: 800;
+        color: #1e1b4b;
+      }
+      .prf-sub {
+        font-size: 11px;
+        color: #6b7280;
+        letter-spacing: 1px;
+        margin-bottom: 3px;
+      }
+      .prf-divider {
+        height: 1px;
+        background: #e0e7ff;
+        margin-bottom: 2px;
+      }
+      .prf-row {
+        display: flex;
+        gap: 4px;
+        height: 33px;
+        align-items: center;
+      }
+      .prf-rlbl {
+        font-size: 13px;
+        color: #6b7280;
+        flex: 1;
+      }
+      .prf-rval {
+        font-size: 13px;
+        color: #1e1b4b;
+        font-weight: 600;
+      }
+
+      /* Overview Card */
+      .overview-card {
+        flex: 1;
+        background: #fff;
+        border-radius: 14px;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+        align-self: stretch; /* 撐滿列高，與個人資料卡等高 */
+      }
+      .ov-accent {
+        height: 8px;
+        background: #7c3aed;
+        flex-shrink: 0;
+      }
+      .ov-hdr {
+        height: 35px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0 12px;
+      }
+      .ov-title {
+        font-size: 14px;
+        font-weight: 700;
+        color: #4f46e5;
+      }
+      .ov-body {
+        flex: 1;
+        display: flex;
+        flex-direction: row;
+        padding: 4px 8px 0;
+        overflow: visible;
+        gap: 8px;
+      }
+      /* ─── Exercise suggestion panel (left) ──────────── */
+      .ov-exercise-panel {
+        width: 184px;
+        flex-shrink: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+        padding: 8px 8px 6px;
+        border-right: 1.5px solid #e0e7ff;
+      }
+      .ov-ex-lbl {
+        font-size: 10px;
+        font-weight: 700;
+        color: #9ca3af;
+        letter-spacing: 0.8px;
+        text-transform: uppercase;
+      }
+      .ov-ex-metric {
+        font-size: 15px;
+        font-weight: 800;
+        color: #1e1b4b;
+        line-height: 1.2;
+      }
+      .ov-ex-text-wrap {
+        flex: 1;
+        overflow: hidden;
+      }
+      .ov-ex-text {
+        display: block;
+        font-size: 12px;
+        color: #4b5563;
+        line-height: 1.75;
+        overflow-wrap: break-word;
+        word-break: break-word;
+        white-space: normal;
+      }
+      .ov-ex-cursor {
+        display: inline-block;
+        width: 1.5px;
+        height: 13px;
+        background: #4f46e5;
+        margin-left: 1px;
+        vertical-align: middle;
+        animation: blink 0.7s step-end infinite;
+      }
+      @keyframes blink {
+        50% {
+          opacity: 0;
+        }
+      }
+      /* ─── Radar area (right) ─────────────────────────── */
+      .ov-radar-area {
+        flex: 1;
+        min-width: 0;
+        min-height: 0;
+      }
+      .ov-radar-area > svg {
+        width: 100%;
+        height: 100%;
+        display: block;
+        overflow: visible;
+      }
+      /* ─── SVG label styles（font-size 由 SVG 屬性控制，隨圖縮放）── */
+      svg .rl-name {
+        font-weight: 700;
+        fill: #1e1b4b;
+        font-family: "Inter", "Noto Sans TC", sans-serif;
+        transition: fill 0.3s;
+      }
+      svg .rl-pr {
+        font-weight: 700;
+        font-family: "Inter", "Noto Sans TC", sans-serif;
+      }
+      svg .rl-group.rl-active .rl-name {
+        fill: var(--radar-active-color, #4f46e5);
+        text-decoration: underline;
+        text-decoration-color: var(--radar-active-color, #4f46e5);
+        text-decoration-thickness: 1.5px;
+      }
+      @media print {
+        svg .rl-group.rl-active .rl-name {
+          text-decoration: none;
+        }
+      }
+      .ov-legend {
+        display: flex;
+        align-items: center;
+        gap: 3px;
+      }
+      .leg-pill {
+        display: flex;
+        align-items: center;
+        gap: 2px;
+        height: 16px;
+        padding: 0 5px;
+        border-radius: 4px;
+        font-size: 8.5px;
+        white-space: nowrap;
+      }
+      .leg-dot {
+        width: 5px;
+        height: 5px;
+        border-radius: 50%;
+        flex-shrink: 0;
+      }
+
+      /* ─── Cards Area ────────────────────────────────────────── */
+      .cards-area {
+        padding: 8px 12px 12px;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        flex: 1;
+      }
+      /* Page 2+ has no info-row, give it a bit more top padding */
+      .cards-area-full {
+        padding-top: 10px;
+      }
+      /* 固定列高：多餘空間落在頁底 Fixed row height, extra space at page bottom */
+      .cards-row {
+        display: flex;
+        gap: 8px;
+        height: 228px; /* 第 1 頁：(701 - 2×8) / 3，footer 38px */
+        flex-shrink: 0;
+      }
+      .cards-area-full .cards-row {
+        height: 246px; /* 第 2 頁起：(1009 - 3×8) / 4，footer 38px */
+      }
+
+      /* Metric Card */
+      .metric-card {
+        flex: 1;
+        background: #fff;
+        border-radius: 14px;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+      }
+      .card-accent {
+        height: 8px;
+        flex-shrink: 0;
+        background: #4f46e5;
+      }
+      .card-hdr {
+        height: 58px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 0 10px;
+        flex-shrink: 0;
+      }
+      .card-icon {
+        width: 50px;
+        height: 50px;
+        border-radius: 25px;
+        flex-shrink: 0;
+        overflow: hidden;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .card-icon img {
+        width: 40px;
+        height: 40px;
+        border-radius: 20px;
+        object-fit: cover;
+      }
+      .card-title-col {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+      }
+      .card-title {
+        font-size: 16px;
+        font-weight: 700;
+        color: #1e1b4b;
+      }
+      .card-sub {
+        font-size: 11px;
+        color: #6b7280;
+      }
+      .card-cat {
+        display: inline-block;
+        width: fit-content;
+        padding: 1px 7px;
+        border-radius: 4px;
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.3px;
+      }
+      .card-badge {
+        padding: 3px 8px;
+        border-radius: 8px;
+        font-size: 13px;
+        font-weight: 700;
+        white-space: nowrap;
+      }
+      .card-divider {
+        height: 1px;
+        background: #e0e7ff;
+        flex-shrink: 0;
+      }
+      .card-body {
+        flex: 1;
+        padding: 0 12px 10px;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        overflow: hidden;
+      }
+      .trials-lbl {
+        font-size: 11px;
+        font-weight: 600;
+        color: #6b7280;
+        letter-spacing: 0.5px;
+        padding-top: 4px;
+      }
+      .trials-row {
+        display: flex;
+        gap: 6px;
+        height: 52px;
+      }
+      .trial-box {
+        flex: 1;
+        border-radius: 8px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 1px;
+        padding: 3px 2px;
+      }
+      .trial-lbl {
+        font-size: 10px;
+      }
+      .trial-val {
+        font-size: 15px;
+        font-weight: 700;
+        line-height: 1.1;
+      }
+      .trial-unit {
+        font-size: 10px;
+      }
+      .score-row {
+        display: flex;
+        align-items: flex-start;
+        gap: 4px;
+      }
+      .score-num {
+        font-size: 28px;
+        font-weight: 800;
+        letter-spacing: -1px;
+        color: #1e1b4b;
+        line-height: 1;
+      }
+      .score-unit {
+        font-size: 13px;
+        color: #6b7280;
+        padding-top: 14px;
+        line-height: 1;
+      }
+      /* lvl-row + range-lbl merged into one flex row */
+      .lvl-range-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 4px;
+        flex-shrink: 0;
+      }
+      .lvl-row {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+      }
+      .lvl-dot {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        flex-shrink: 0;
+      }
+      .lvl-txt {
+        font-size: 11px;
+        font-weight: 600;
+      }
+      .range-normal-lbl {
+        font-size: 10px;
+        color: #9ca3af;
+        white-space: nowrap;
+        flex-shrink: 0;
+      }
+      .range-track {
+        height: 10px;
+        border-radius: 5px;
+        overflow: hidden;
+        flex-shrink: 0;
+      }
+      .range-fill {
+        height: 100%;
+        border-radius: 5px;
+      }
+      .range-lbl {
+        display: flex;
+        justify-content: space-between;
+      }
+      .range-lbl span {
+        font-size: 10px;
+        color: #9ca3af;
+      }
+
+      /* ─── Special Card (value4/5 有值) ─────────────────────── */
+      .cd-body {
+        gap: 2px !important;
+        padding-top: 0 !important;
+        padding-bottom: 6px !important;
+      }
+      .cd-main-row {
+        display: flex;
+        gap: 6px;
+        padding-top: 5px;
+      }
+      .cd-block {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        gap: 1px;
+      }
+      .cd-blk-lbl {
+        font-size: 10px;
+        color: #6b7280;
+      }
+      .cd-blk-val {
+        font-size: 26px;
+        font-weight: 800;
+        letter-spacing: -1px;
+        line-height: 1.1;
+      }
+      .cd-div {
+        height: 1px;
+      }
+      .cd-sub-lbl {
+        font-size: 10px;
+        color: #6b7280;
+      }
+      .cd-post-row {
+        display: flex;
+        gap: 4px;
+        height: 65px;
+        flex-shrink: 0;
+      }
+      .cd-post-box {
+        flex: 1;
+        border-radius: 6px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: flex-start;
+        padding-top: 2px;
+        gap: 1px;
+      }
+      .cd-post-phase {
+        font-size: 13px;
+        color: #9ca3af;
+        text-align: center;
+      }
+      .cd-post-val {
+        font-size: 19px;
+        font-weight: 700;
+        text-align: center;
+        white-space: nowrap;
+      }
+      .cd-post-unit {
+        font-size: 9px;
+        color: #9ca3af;
+        text-align: center;
+        white-space: nowrap;
+      }
+      .cd-lbl-row {
+        display: flex;
+        align-items: center;
+        gap: 3px;
+      }
+      .cd-kv-row {
+        display: flex;
+        align-items: center;
+      }
+      .cd-kv-row > .cd-lbl-row {
+        width: 55%;
+        flex-shrink: 0;
+      }
+      .cd-kv-val {
+        font-size: 10px;
+        font-weight: 700;
+        color: #1e1b4b;
+        white-space: nowrap;
+      }
+      .cd-kv-num {
+        font-size: 13px;
+        font-weight: 700;
+        color: #1e1b4b;
+      }
+      .cd-kv-unit {
+        font-size: 9px;
+        color: #9ca3af;
+      }
+
+      /* ── Shuttle Walk Card (3m折返走 / 2.44m折返走) ── */
+      /* icon slightly larger but title/cat/badge match standard card */
+      .sw-card .card-icon {
+        width: 54px;
+        height: 54px;
+        border-radius: 27px;
+      }
+      .sw-card .card-icon img {
+        width: 44px;
+        height: 44px;
+        border-radius: 22px;
+      }
+      .sw-body {
+        gap: 4px !important;
+        padding-top: 4px !important;
+      }
+      .sw-row {
+        display: flex;
+        gap: 10px;
+        align-items: stretch;
+      }
+      /* image container: 124px × 170px */
+      .sw-img-wrap {
+        position: relative;
+        height: 124px;
+        width: 170px;
+        flex-shrink: 0;
+      }
+      .sw-img-wrap img {
+        width: 100%;
+        height: 100%;
+        object-fit: fill;
+        display: block;
+      }
+      /* overlay labels: no background, text-shadow for legibility */
+      .sw-ov {
+        position: absolute;
+        font-size: 10px;
+        font-weight: 700;
+        line-height: 1.2;
+        white-space: nowrap;
+        text-shadow:
+          0 0 4px #fff,
+          0 0 8px #fff;
+      }
+      .sw-ov-vert {
+        writing-mode: vertical-rl;
+        text-orientation: mixed;
+      }
+      /* total time tile — 80% of remaining space after image+gap */
+      .sw-total-box {
+        flex: none;
+        width: calc((100% - 180px) * 0.8); /* 180 = image 170 + gap 10 */
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        border-radius: 10px;
+        gap: 2px;
+      }
+      .sw-total-lbl {
+        font-size: 10px;
+        color: #6b7280;
+      }
+      .sw-total-val {
+        font-size: 38px;
+        font-weight: 800;
+        line-height: 1;
+      }
+      .sw-total-unit {
+        font-size: 11px;
+        color: #9ca3af;
+      }
+      /* bottom text: 正常範圍 & PR — same bottom gap as other cards (card-body padding-bottom:10px) */
+      .sw-footer-lbl {
+        display: flex;
+        justify-content: space-between;
+        font-size: 10px;
+        color: #9ca3af;
+        margin-top: auto;
+        flex-shrink: 0;
+      }
+
+      /* ─── Footer ────────────────────────────────────────────── */
+      .footer {
+        height: 38px;
+        background: #4f46e5;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0 16px;
+        flex-shrink: 0;
+      }
+      .footer-l {
+        color: #a5b4fc;
+        font-size: 10px;
+      }
+      .footer-r {
+        color: #c7d2fe;
+        font-size: 10px;
+      }
+
+      /* ─── Loading / Error ───────────────────────────────────── */
+      .state-box {
+        width: 794px;
+        padding: 40px;
+        text-align: center;
+        color: #6b7280;
+        font-size: 14px;
+      }
+      .state-box.err {
+        color: #dc2626;
+      }
+
+      /* ─── Header action buttons ──────────────────────── */
+      .hdr-btns {
+        position: absolute;
+        right: 110px;
+        top: 10px;
+        display: flex;
+        gap: 6px;
+        z-index: 1;
+      }
+      .hdr-btn {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        padding: 6px 11px;
+        border-radius: 8px;
+        cursor: pointer;
+        border: 1.5px solid rgba(255, 255, 255, 0.35);
+        background: rgba(255, 255, 255, 0.18);
+        color: #fff;
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.4px;
+        user-select: none;
+      }
+      .hdr-btn:hover {
+        background: rgba(255, 255, 255, 0.3);
+      }
+      .hdr-btn svg {
+        width: 14px;
+        height: 14px;
+        flex-shrink: 0;
+      }
+
+      @media print {
+        * {
+          -webkit-print-color-adjust: exact !important;
+          print-color-adjust: exact !important;
+        }
+        body {
+          background: none;
+          padding: 0;
+          gap: 0;
+        }
+        .page {
+          box-shadow: none;
+          page-break-after: always;
+        }
+        @page {
+          size: A4 portrait;
+          margin: 0;
+        }
+        /* 列印時重置 zoom，確保 A4 原尺寸輸出 */
+        #report {
+          zoom: 1 !important;
+        }
+        /* 列印/PDF 隱藏按鈕與運動建議面板，雷達圖置中 */
+        .hdr-btns {
+          display: none !important;
+        }
+        .ov-exercise-panel {
+          display: none !important;
+        }
+        /* 修正：讓 ov-body 高度可解析，避免 SVG 不縮放或溢出頁面 */
+        .ov-body {
+          overflow: hidden;
+          height: 213px; /* 256 info-row - 8 accent - 35 header */
+          flex-shrink: 0;
+        }
+        .ov-radar-area {
+          width: 100%;
+          height: 213px;
+          overflow: hidden;
+          display: flex;
+          justify-content: center;
+          align-items: center;
+        }
+        .ov-radar-area > svg {
+          overflow: hidden;
+          max-width: 100%;
+          max-height: 213px;
+          width: auto;
+          height: auto;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="report"></div>
+
+    <script>
+      /* ════════════════════════════════════════════
+         CONFIG
+         ════════════════════════════════════════════ */
+      let REPORT = {};
+
+      // 運動建議資料 (loaded from exerciseSuggestions.json)
+      // 運動建議資料（直接內嵌，避免 Electron file:// fetch 限制）
+      // EXERCISE_SUGG[catName][itemid] = "suggestion text"
+      const EXERCISE_SUGG = {
+        成人體適能: {
+          "step-3min":
+            "每週進行 3-5 次中強度有氧運動，如慢跑、快走或階梯有氧，每次持續 30 分鐘以上以提升心肺耐力。",
+          "reaction-time":
+            "練習桌球、羽球或敏捷梯訓練（Agility Ladder），透過多變的移動方向與反應球練習，強化神經肌肉傳導速度。",
+          handgrip:
+            "使用握力器進行等長收縮訓練，或練習農夫走路（Farmer's Walk）與引體向上，增加前臂與手部抓握力量。",
+          "sit-up":
+            "強化核心肌群，可練習平板支撐（Plank）、捲腹（Crunch）或死蟲式（Dead Bug），每週進行 2-3 次核心專項訓練。",
+          "sit-and-reach":
+            "每日進行 10-15 分鐘的靜態伸展，重點放在腿後腱（Hamstrings）與下背部，或參加瑜伽課程提升關節活動度。",
+          "single-leg-stance-eyes-closed":
+            "進行平衡感專項練習，如單腳站立、在不穩定平面（如平衡墊）練習重心轉換，並強化踝關節周邊小肌群。",
+        },
+        銀髮體適能: {
+          "chair-stand-30s":
+            "進行居家深蹲練習或坐站轉換練習，可搭配彈力帶增加阻力，強化大腿前側與臀大肌力量。",
+          "arm-curl-30s":
+            "利用啞鈴或裝水寶特瓶進行二頭肌彎舉，強化上肢負重能力，有助於日常生活提重物。",
+          "march-in-place-2min":
+            "日常練習原地踏步並儘量抬高膝蓋，或在公園平坦路面散步，循序漸進增加行走時間與步數。",
+          "chair-sit-and-reach":
+            "坐在椅子邊緣，一腳伸直勾腳尖，身體緩慢前傾以伸展腿後部，保持呼吸不憋氣。",
+          "back-scratch":
+            "利用毛巾或伸展帶，雙手一上一下於背後抓握並互相拉動，改善肩關節活動度與減輕肩頸僵硬。",
+          "walk-2p44m":
+            "練習繞障礙物行走或直線快速行走，提升動態平衡與行走時的身體協調性。",
+          handgrip:
+            "練習揉捏壓力球或毛巾擰水動作，增加日常生活中的手部機能與前臂力量。",
+        },
+        跌倒風險: {
+          "3m-shuttle-walk":
+            "在安全環境下練習轉身動作與小範圍折返走，特別加強轉彎時的腳步穩定度。",
+          handgrip:
+            "手部握力與預後風險高度相關，建議進行基礎阻力訓練，如利用彈力帶進行全身肌力維持。",
+          "eyes-open-balance":
+            "練習太極拳或簡單的平衡運動，並在行走時注意環境視覺線索，強化本體感覺。",
+          "functional-reach":
+            "進行多方向取物練習（Reach exercises），在雙腳站穩的前提下，練習身體重心前移與側移。",
+          "sit-to-stand-5x":
+            "練習爆發力起立訓練，確保在起立時能穩定支撐身體，並訓練股四頭肌的向心與離心收縮。",
+          "calf-circumference":
+            "增加蛋白質攝取並配合負重阻力訓練，預防肌少症，推薦踮腳尖（Calf Raise）訓練腓腸肌。",
+          "prefrailty-survey":
+            "結合肌力訓練與營養衛教，確保充足營養並參與社交性的團體運動，提升心理與生理韌性。",
+        },
+        SPPB: {
+          "sppb-balance":
+            "進行「並腳站立」、「半串聯站立」及「串聯站立（一字站立）」練習，循序漸進增加挑戰難度。",
+          "sppb-gait-4m":
+            "練習有意識地加大步幅行走，並改善走路姿勢，以提升自然步速並預防功能性衰退。",
+          "sppb-chair-stand-5x":
+            "強化下肢核心肌群，透過反覆的坐起練習，確保有足夠的下肢力量完成日常生活動作。",
+        },
+      };
+
+      // 每頁最多幾列（每列 2 張卡）
+      const ROWS_PAGE1 = 3; // 第 1 頁：有 info-row → 最多 6 張
+      const ROWS_PAGEN = 4; // 第 2 頁起：全版 → 最多 8 張
+      const COLS = 2;
+
+      /* ════════════════════════════════════════════
+         HELPERS
+         ════════════════════════════════════════════ */
+      /** value4 或 value5 任一非零 → 特別測項 */
+      function isSpecial(item) {
+        return (
+          (item.value4 != null && item.value4 !== 0) ||
+          (item.value5 != null && item.value5 !== 0)
+        );
+      }
+
+      function calcAge(birth) {
+        if (!birth) return "--";
+        const b = new Date(birth),
+          now = new Date(REPORT.day + "T00:00:00");
+        let age = now.getFullYear() - b.getFullYear();
+        if (
+          now.getMonth() - b.getMonth() < 0 ||
+          (now.getMonth() === b.getMonth() && now.getDate() < b.getDate())
+        )
+          age--;
+        return age;
+      }
+
+      function calcBMI(h, w) {
+        if (!h || !w) return "--";
+        return (w / Math.pow(h / 100, 2)).toFixed(1);
+      }
+
+      function normSex(gender) {
+        if (!gender) return "男";
+        const g = gender.toUpperCase();
+        return g === "F" || g === "女" ? "女" : "男";
+      }
+
+      function prLabel(pr) {
+        if (pr >= 85) return "很好";
+        if (pr >= 70) return "尚好";
+        if (pr >= 40) return "普通";
+        if (pr >= 25) return "稍弱";
+        return "不足";
+      }
+
+      /** 數字統一顯示至小數點後 1 位 */
+      function fmt(n) {
+        return typeof n === "number" ? n.toFixed(1) : n;
+      }
+
+      function prColor(pr) {
+        if (pr >= 85) return "#10B981";
+        if (pr >= 70) return "#4F46E5";
+        if (pr >= 40) return "#38BDF8";
+        if (pr >= 25) return "#F59E0B";
+        return "#F87171";
+      }
+
+      /** 依性別決定主題色 / Gender-based theme color */
+      function genderAccent(sex) {
+        const style = getComputedStyle(document.documentElement);
+        return sex === "女"
+          ? style.getPropertyValue("--color-female").trim() || "#F472B6"
+          : style.getPropertyValue("--color-male").trim() || "#4F46E5";
+      }
+
+      function cardColors(pr) {
+        if (pr >= 85)
+          return { accent: "#10B981", light: "#D1FAE5", dark: "#065F46" };
+        if (pr >= 70)
+          return { accent: "#4F46E5", light: "#EEF2FF", dark: "#312E81" };
+        if (pr >= 40)
+          return { accent: "#38BDF8", light: "#E0F2FE", dark: "#0369A1" };
+        if (pr >= 25)
+          return { accent: "#F59E0B", light: "#FEF3C7", dark: "#92400E" };
+        return { accent: "#F87171", light: "#FEE2E2", dark: "#991B1B" };
+      }
+
+      /** "207.5,179.7" → 顯示為範圍 "207.5~179.7" */
+      function parseGoal(goal) {
+        if (!goal) return "--";
+        const parts = String(goal)
+          .split(",")
+          .map((s) => s.trim())
+          .filter(Boolean);
+        return parts.length >= 2 ? `${parts[0]}~${parts[1]}` : parts[0] || "--";
+      }
+
+      /** 從 value1~3 建立試測陣列（過濾掉 0 值，至少保留 result） */
+      function buildTrials(item) {
+        const v = [item.value1, item.value2, item.value3].filter(
+          (v) => v != null && v !== 0,
+        );
+        return v.length ? v : [item.result];
+      }
+
+      /** itemid → 圖檔名稱對照表（依 assessment_slugs.json + 實際檔案名稱） */
+      const ICON_FILENAME = {
+        // adult 成人體適能
+        "step-3min": "心肺適能",
+        "reaction-time": "反應力",
+        handgrip: "手握力",
+        "sit-up": "肌耐力",
+        "sit-and-reach": "柔軟度",
+        "single-leg-stance-eyes-closed": "閉眼平衡",
+        // elder 銀髮體適能
+        "chair-stand-30s": "下肢肌力",
+        "arm-curl-30s": "上肢肌力",
+        "march-in-place-2min": "心肺適能",
+        "chair-sit-and-reach": "下肢柔軟度",
+        "back-scratch": "上肢柔軟度",
+        "walk-2p44m": "2.44公尺折返走",
+        // fall 跌倒風險
+        "3m-shuttle-walk": "3公尺折返走",
+        "eyes-open-balance": "開眼平衡",
+        "functional-reach": "功能性伸展",
+        "sit-to-stand-5x": "五次坐站",
+        "calf-circumference": "小腿圍",
+        "prefrailty-survey": "衰弱前期問卷",
+        // sppb
+        "sppb-balance": "平衡測試",
+        "sppb-gait-4m": "4公尺行走",
+        "sppb-chair-stand-5x": "五次坐站",
+      };
+
+      /** 類別 → 中文種類名稱 */
+      const CAT_LABEL = {
+        adult: "成人體適能",
+        elder: "銀髮體適能",
+        fall: "跌倒風險",
+        sppb: "SPPB",
+      };
+
+      /** 圖示路徑：以 itemid 查表取得正確檔名，找不到時退回 testdesc */
+      function iconPath(category, itemid, testdesc) {
+        const fname = ICON_FILENAME[itemid] || testdesc;
+        return `./images/${category}/${itemid}.webp`;
+      }
+
+      /** 英文副標題對照表 */
+      const SUBTITLE = {
+        "reaction-time": "Reaction Time",
+        grip: "Hand Grip Strength",
+        "grip-strength": "Hand Grip Strength",
+        "sit-up": "Muscular Endurance",
+        "sit-reach": "Sit & Reach Flexibility",
+        balance: "Balance",
+        "balance-closed": "Closed-Eye Balance",
+        "step-3min": "Cardio Endurance (3-Min Step)",
+        "bicep-curl": "Bicep Curl",
+        "chair-stand-30": "30s Chair Stand",
+        "chair-reach": "Chair Sit & Reach",
+        "arm-reach": "Back Scratch",
+        "walk-2-44": "2.44m Walk",
+        "walk-3m": "3m Timed Up & Go",
+        "stand-5": "Five Times Sit-to-Stand",
+        "functional-reach": "Functional Reach",
+        calf: "Calf Circumference",
+        "frail-questionnaire": "Frailty Questionnaire",
+        "balance-open": "Open-Eye Balance",
+        "sppb-balance": "SPPB Balance",
+        "sppb-walk-4m": "SPPB 4m Walk",
+        "sppb-sit-stand": "SPPB Sit-to-Stand",
+      };
+
+      function subtitle(item) {
+        return SUBTITLE[item.itemid] || "";
+      }
+
+      /** 從所有指標計算綜合等級 */
+      function computeOverall(metrics) {
+        if (!metrics.length) return { level: "C" };
+        const avg =
+          metrics.reduce((s, m) => s + m.testscore, 0) / metrics.length;
+        const level =
+          avg >= 80
+            ? "A"
+            : avg >= 65
+              ? "B"
+              : avg >= 50
+                ? "C"
+                : avg >= 35
+                  ? "D"
+                  : "E";
+        return { level };
+      }
+
+      /* ════════════════════════════════════════════
+         RENDER: HEADER
+         ════════════════════════════════════════════ */
+      function renderHeader(overall, date, slim = false, sex = "男") {
+        const lvlIdx = ["A", "B", "C", "D", "E"].indexOf(overall.level);
+        const activeDots = 5 - lvlIdx;
+        const dots = [0, 1, 2, 3, 4]
+          .map(
+            (i) =>
+              `<div class="badge-dot${i < activeDots ? " on" : ""}"></div>`,
+          )
+          .join("");
+
+        const btns = slim
+          ? ""
+          : `<div class="hdr-btns">
+  <button class="hdr-btn" onclick="window.print()">
+    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5">
+      <rect x="3" y="1" width="10" height="7" rx="1"/>
+      <rect x="1" y="6" width="14" height="7" rx="1"/>
+      <rect x="4" y="10" width="8" height="4" rx=".5" fill="currentColor" stroke="none"/>
+    </svg>列印  Print
+  </button>
+  <button class="hdr-btn" onclick="window.print()">
+    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5">
+      <path d="M4 1h5l4 4v10H3V1z"/>
+      <path d="M9 1v4h4"/>
+      <path d="M8 7v5M5.5 10l2.5 2.5 2.5-2.5"/>
+    </svg>儲存 PDF  Save PDF
+  </button>
+</div>`;
+
+        return `<div class="header${slim ? " header-slim" : ""}" style="background:${genderAccent(sex)}">
+  <div class="hdr-logo"></div>
+  <span class="hdr-brand">禾青醫電</span>
+  <span class="hdr-title">體適能評估報告  Fitness Assessment Report</span>
+  <span class="hdr-sub">評估日期 Date：${date}　　機構 Site：${REPORT.site}</span>
+  ${btns}
+  <div class="hdr-badge">
+    <span class="badge-lbl">綜合等級  Overall</span>
+    <span class="badge-score">${overall.level}</span>
+    <div class="badge-dots">${dots}</div>
+  </div>
+</div>`;
+      }
+
+      /* ════════════════════════════════════════════
+         RENDER: PROFILE CARD
+         ════════════════════════════════════════════ */
+      function renderProfileCard(profile) {
+        profile = profile || {};
+        const sex = normSex(profile.gender);
+        const img =
+          sex === "女" ? "./images/female.webp" : "./images/male.webp";
+        const age = calcAge(profile.birth);
+        const bmi = calcBMI(profile.height_cm, profile.weight_kg);
+
+        const rows = [
+          ["性別 Gender", sex === "女" ? "女 Female" : "男 Male"],
+          ["年齡 Age", `${age} 歲`],
+          ["身高 Height", `${profile.height_cm ?? "--"} cm`],
+          ["體重 Weight", `${profile.weight_kg ?? "--"} kg`],
+          ["BMI", bmi],
+        ]
+          .map(
+            ([l, v]) => `<div class="prf-row">
+  <span class="prf-rlbl">${l}</span>
+  <span class="prf-rval">${v}</span>
+</div>`,
+          )
+          .join("");
+
+        return `<div class="profile-card">
+  <div class="prf-accent" style="background:${genderAccent(sex)}"></div>
+  <div class="prf-body">
+    <div class="prf-fig"><img src="${img}" alt="figure"></div>
+    <div class="prf-data">
+      <div class="prf-name">${profile.name ?? "--"}</div>
+      <div class="prf-sub">Fitness Profile</div>
+      <div class="prf-divider"></div>
+      ${rows}
+    </div>
+  </div>
+</div>`;
+      }
+
+      /* ════════════════════════════════════════════
+         RADAR CHART SVG  (動態 N 軸)
+         ════════════════════════════════════════════ */
+      /** 雷達圖 SVG（含文字標籤，全部在 SVG 座標系內）
+       *  ViewBox 270×180 ≈ 容器 256×166，SVG 單位約等於螢幕像素，
+       *  font-size 以 SVG 屬性設定，隨圖縮放、清晰可讀。
+       *  Radar chart SVG with labels in SVG user units (~1px per unit). */
+      function radarChart(metrics, sex) {
+        const n = metrics.length;
+        if (n === 0) return "";
+
+        // ViewBox 270×210，上邊距-14給頂部標籤，cy=100讓底部標籤有空間
+        const W = 270,
+          H = 210;
+        // 依性別決定雷達圖主色 / Radar accent color by gender
+        const isFemale = sex === "女";
+        const radarStroke = isFemale ? "#b13e7a" : "#4F46E5";
+        const radarFill0 = isFemale ? "#b13e7a" : "#4F46E5";
+        const radarFill1 = isFemale ? "#d4629a" : "#7C3AED";
+        const gridStroke = isFemale ? "#f4a3c8" : "#A5B4FC";
+        const axisStroke = isFemale ? "#f9d0e4" : "#C7D2FE";
+        const css = getComputedStyle(document.documentElement);
+        const cx =
+          115 + (parseFloat(css.getPropertyValue("--radar-offset-x")) || 0);
+        const cy =
+          100 + (parseFloat(css.getPropertyValue("--radar-offset-y")) || 0);
+        const maxR = 62; // 雷達半徑
+        const labelR = 84; // 標籤錨點
+        const lineGap = 14; // 名稱與 PR 行間距（SVG 單位）
+        const FSIZE_NAME = 10; // 名稱字體（縮小）
+        const FSIZE_PR = 9; // PR 字體（縮小）
+        const DOT_R = 3; // 資料點半徑
+
+        const angles = metrics.map(
+          (_, i) => (i / n) * 2 * Math.PI - Math.PI / 2,
+        );
+
+        const grids = [25, 50, 75, 100]
+          .map((lvl) => {
+            const r = (lvl / 100) * maxR;
+            const pts = angles
+              .map(
+                (a) =>
+                  `${(cx + r * Math.cos(a)).toFixed(2)},${(cy + r * Math.sin(a)).toFixed(2)}`,
+              )
+              .join(" ");
+            const isOuter = lvl === 100;
+            return `<polygon points="${pts}" fill="none" stroke="${isOuter ? "#A5B4FC" : gridStroke}" stroke-width="1.2" stroke-dasharray="3,2"/>`;
+          })
+          .join("");
+
+        const axes = angles
+          .map(
+            (a) =>
+              `<line x1="${cx}" y1="${cy}" x2="${(cx + maxR * Math.cos(a)).toFixed(2)}" y2="${(cy + maxR * Math.sin(a)).toFixed(2)}" stroke="${axisStroke}" stroke-width="1.2"/>`,
+          )
+          .join("");
+
+        const dataPts = metrics.map((m, i) => {
+          const r = (m.testscore / 100) * maxR;
+          return `${(cx + r * Math.cos(angles[i])).toFixed(2)},${(cy + r * Math.sin(angles[i])).toFixed(2)}`;
+        });
+
+        const dots = metrics
+          .map((m, i) => {
+            const r = (m.testscore / 100) * maxR;
+            return `<circle cx="${(cx + r * Math.cos(angles[i])).toFixed(2)}" cy="${(cy + r * Math.sin(angles[i])).toFixed(2)}" r="${DOT_R}" fill="${prColor(m.testscore)}" stroke="#fff" stroke-width="1"/>`;
+          })
+          .join("");
+
+        // 標籤：font-size 以 SVG 屬性設定（隨 viewBox 縮放），不受 CSS px 干擾
+        const labels = metrics
+          .map((m, i) => {
+            const a = angles[i];
+            const cosA = Math.cos(a),
+              sinA = Math.sin(a);
+            const lx = cx + labelR * cosA;
+            const ly = cy + labelR * sinA;
+            // 水平對齊 / Horizontal anchor
+            const anchor =
+              cosA > 0.25 ? "start" : cosA < -0.25 ? "end" : "middle";
+            // 兩行垂直居中於錨點 / Two lines centered on anchor point
+            const nameY = (ly - lineGap / 2).toFixed(2);
+            const prY = (ly + lineGap / 2).toFixed(2);
+            const color = prColor(m.testscore);
+            return `<g id="rl_${i}" class="rl-group">
+  <text id="rt_${i}" x="${lx.toFixed(2)}" y="${nameY}" text-anchor="${anchor}" dominant-baseline="middle" class="rl-name" font-size="${FSIZE_NAME}">${m.testdesc}</text>
+  <text x="${lx.toFixed(2)}" y="${prY}" text-anchor="${anchor}" dominant-baseline="middle" class="rl-pr" font-size="${FSIZE_PR}" fill="${color}">PR ${fmt(m.testscore)}</text>
+</g>`;
+          })
+          .join("");
+
+        return `<svg viewBox="0 -14 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet">
+  <defs>
+    <linearGradient id="radarFill" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="${radarFill0}" stop-opacity=".35"/>
+      <stop offset="100%" stop-color="${radarFill1}" stop-opacity=".15"/>
+    </linearGradient>
+  </defs>
+  ${grids}
+  ${axes}
+  <polygon points="${dataPts.join(" ")}" fill="url(#radarFill)" stroke="${radarStroke}" stroke-width="2.5" stroke-linejoin="round"/>
+  ${dots}
+  ${labels}
+</svg>`;
+      }
+
+      /* ════════════════════════════════════════════
+         RENDER: OVERVIEW CARD
+         ════════════════════════════════════════════ */
+      function renderOverviewCard(metrics, sex) {
+        const legend = [
+          { fill: "#FEE2E2", dot: "#F87171", text: "不足", tc: "#991B1B" },
+          { fill: "#FEF3C7", dot: "#F59E0B", text: "稍弱", tc: "#92400E" },
+          { fill: "#E0F2FE", dot: "#38BDF8", text: "普通", tc: "#0369A1" },
+          { fill: "#EEF2FF", dot: "#4F46E5", text: "尚好", tc: "#312E81" },
+          { fill: "#D1FAE5", dot: "#10B981", text: "很好", tc: "#065F46" },
+        ]
+          .map(
+            (
+              p,
+            ) => `<div class="leg-pill" style="background:${p.fill};color:${p.tc}">
+  <div class="leg-dot" style="background:${p.dot}"></div>${p.text}
+</div>`,
+          )
+          .join("");
+
+        // 初始顯示第一筆測項（carousel 啟動後會立即更新）
+        const first = metrics[0] || {};
+
+        const ga = genderAccent(sex);
+        return `<div class="overview-card">
+  <div class="ov-accent" style="background:${ga}"></div>
+  <div class="ov-hdr">
+    <span class="ov-title" style="color:${ga}">體適能概覽  Fitness Overview</span>
+    <div class="ov-legend">${legend}</div>
+  </div>
+  <div class="ov-body">
+    <div class="ov-exercise-panel" id="ov-exercise-panel">
+      <span class="ov-ex-lbl">運動建議  Exercise Tips</span>
+      <div class="ov-ex-metric" id="ov-ex-metric">${first.testdesc || ""}</div>
+      <div class="ov-ex-text-wrap">
+        <span class="ov-ex-text" id="ov-ex-text"></span><span class="ov-ex-cursor" id="ov-ex-cursor"></span>
+      </div>
+    </div>
+    <div class="ov-radar-area">${radarChart(metrics, sex)}</div>
+  </div>
+</div>`;
+      }
+
+      /* ════════════════════════════════════════════
+         RENDER: 一般測項卡
+         ════════════════════════════════════════════ */
+      function renderMetricCard(item, sex) {
+        const c = cardColors(item.testscore);
+        const lbl = prLabel(item.testscore);
+        const icon = iconPath(item.category, item.itemid, item.testdesc);
+        const sub = subtitle(item);
+        const trials = buildTrials(item);
+        const lowerIsBetter = item.itemid === "reaction-time";
+        const isReaction = item.itemid === "reaction-time";
+        const dispVal = (v) => (isReaction ? (v / 1000).toFixed(2) : fmt(v));
+        const best = lowerIsBetter ? Math.min(...trials) : Math.max(...trials);
+        const rawGoal = parseGoal(item.goal);
+        const goal = isReaction
+          ? rawGoal
+              .split("~")
+              .map((s) => {
+                const n = parseFloat(s);
+                return isFinite(n) ? (n / 1000).toFixed(2) : s;
+              })
+              .join("~")
+          : rawGoal;
+
+        const trialsHtml = trials
+          .map((v, i) => {
+            const isBest = v === best;
+            return `<div class="trial-box" style="background:${isBest ? "#F3F4F6" : "#F9FAFB"}">
+  <span class="trial-lbl" style="color:${isBest ? "#6B7280" : "#9CA3AF"};font-weight:${isBest ? 600 : 400}">
+    第 ${i + 1} 次${isBest ? " ★" : ""}
+  </span>
+  <span class="trial-val" style="color:${isBest ? "#6B7280" : "#374151"}">${dispVal(v)}</span>
+  <span class="trial-unit" style="color:${isBest ? "#9CA3AF" : "#9CA3AF"}">${itemUnit(item)}</span>
+</div>`;
+          })
+          .join("");
+
+        const ga = genderAccent(sex);
+        return `<div class="metric-card">
+  <div class="card-accent" style="background:${ga}"></div>
+  <div class="card-hdr">
+    <div class="card-icon" style="background:${ga}">
+      <img src="${icon}" alt="${item.testdesc}" onerror="this.style.display='none'">
+    </div>
+    <div class="card-title-col">
+      <span class="card-title">${item.testdesc}</span>
+      <span class="card-cat" style="background:${ga};color:#fff">${CAT_LABEL[item.category] ?? item.category}</span>
+    </div>
+    <div class="card-badge" style="background:${ga};color:#fff;display:flex;align-items:center;gap:4px">PR ${fmt(item.testscore)}　<span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${c.accent};flex-shrink:0;box-shadow:0 0 0 3px rgba(255,255,255,0.4)"></span>${lbl}</div>
+  </div>
+  <div class="card-divider" style="background:#E5E7EB"></div>
+  <div class="card-body">
+    <div class="trials-lbl">${trials.length} 次測試成績　${trials.length} Trial${trials.length > 1 ? "s" : ""}</div>
+    <div class="trials-row">${trialsHtml}</div>
+    <div style="flex:1"></div>
+    <div class="score-row">
+      <span class="score-num">${dispVal(item.result)}</span>
+      <span class="score-unit">${itemUnit(item)}</span>
+    </div>
+    <div class="lvl-range-row">
+      <div class="lvl-row">
+        <div class="lvl-dot" style="background:#6B7280"></div>
+        <span class="lvl-txt" style="color:#6B7280">${lbl} · 位於同齡 ${fmt(item.testscore)}%</span>
+      </div>
+      <span class="range-normal-lbl">正常範圍 ${goal}${itemUnit(item) ? " " + itemUnit(item) : ""}</span>
+    </div>
+    <div class="range-track" style="background:#E5E7EB">
+      <div class="range-fill" style="width:${Math.min(item.testscore, 100)}%;background:#9CA3AF"></div>
+    </div>
+  </div>
+</div>`;
+      }
+
+      /* ════════════════════════════════════════════
+         心肺適能特別標籤對照
+         value1=心肺指數  value2=VO₂max  value3=靜息心率  value4=運動心率
+         ════════════════════════════════════════════ */
+      const CARDIO_IDS = new Set(["step-3min", "march-in-place-2min"]);
+      const CARDIO_POST_LABELS = ["心肺指數", "VO₂max", "靜息心率"];
+      const CARDIO_POST_UNITS = ["", " ml/kg/min", " bpm"];
+
+      /* ════════════════════════════════════════════
+         RENDER: 特別測項卡 (value4 / value5 有值)
+         ════════════════════════════════════════════ */
+      function renderSpecialCard(item, sex) {
+        const c = cardColors(item.testscore);
+        const lbl = prLabel(item.testscore);
+        const icon = iconPath(item.category, item.itemid, item.testdesc);
+        const sub = subtitle(item);
+        const goal = parseGoal(item.goal);
+        const isCardio = CARDIO_IDS.has(item.itemid);
+
+        const dot = (color, sq = false) =>
+          `<span style="display:inline-block;width:7px;height:7px;
+            border-radius:${sq ? 2 : 50}%;background:${color};flex-shrink:0"></span>`;
+
+        // 解析 use_tool → hr1/hr2/hr3 / Parse use_tool string for stage heart rates
+        function parseUseTool(s) {
+          const m = {};
+          if (!s) return m;
+          s.split(",").forEach((p) => {
+            const [k, v] = p.split("=");
+            if (k && v) m[k.trim()] = parseFloat(v);
+          });
+          return m;
+        }
+
+        // 心肺：4方塊 + hr1/hr2/hr3；非心肺：P1~P3
+        const cardioVals = isCardio
+          ? (() => {
+              const ut = parseUseTool(item.use_tool || item.UseTool || "");
+              return [
+                { v: item.value1, label: "心肺指數", unit: "" },
+                { v: item.value2, label: "VO₂max", unit: "ml/kg/min" },
+                { v: item.value3, label: "靜息心率", unit: "bpm" },
+                { v: item.value4, label: "運動心率", unit: "bpm" },
+                ...(isFinite(ut.hr1)
+                  ? [{ v: ut.hr1, label: "1'HR", unit: "bpm" }]
+                  : []),
+                ...(isFinite(ut.hr2)
+                  ? [{ v: ut.hr2, label: "2'HR", unit: "bpm" }]
+                  : []),
+                ...(isFinite(ut.hr3)
+                  ? [{ v: ut.hr3, label: "3'HR", unit: "bpm" }]
+                  : []),
+              ].filter((x) => x.v !== 0 && isFinite(x.v));
+            })()
+          : [];
+
+        const postBoxes = isCardio
+          ? cardioVals
+              .map(({ v, label, unit }) => {
+                const isHr = label.includes("心率");
+                const disp = isHr ? Math.round(v) : v.toFixed(1);
+                return `<div class="cd-post-box" style="background:#F3F4F6">
+  <span class="cd-post-phase">${label}</span>
+  <span class="cd-post-val" style="color:#6B7280">${disp}</span>
+  ${unit ? `<span class="cd-post-unit">${unit}</span>` : ""}
+</div>`;
+              })
+              .join("")
+          : [item.value1, item.value2, item.value3]
+              .filter((v) => v !== 0)
+              .map(
+                (v, i) => `<div class="cd-post-box" style="background:#F3F4F6">
+  <span class="cd-post-phase">P${i + 1}</span>
+  <span class="cd-post-val" style="color:#6B7280">${v.toFixed(1)}</span>
+</div>`,
+              )
+              .join("");
+
+        const extra4 =
+          !isCardio && item.value4 !== 0
+            ? `<div class="cd-block">
+  <div class="cd-lbl-row">${dot("#9CA3AF")}<span class="cd-blk-lbl">指標4</span></div>
+  <span class="cd-blk-val" style="color:#6B7280">${fmt(item.value4)}</span>
+</div>`
+            : "";
+
+        const extra5 =
+          !isCardio && item.value5 !== 0
+            ? `<div class="cd-block">
+  <div class="cd-lbl-row">${dot("#9CA3AF")}<span class="cd-blk-lbl">指標5</span></div>
+  <span class="cd-blk-val" style="color:#6B7280">${fmt(item.value5)}</span>
+</div>`
+            : "";
+
+        const ga = genderAccent(sex);
+        return `<div class="metric-card">
+  <div class="card-accent" style="background:${ga}"></div>
+  <div class="card-hdr">
+    <div class="card-icon" style="background:${ga}">
+      <img src="${icon}" alt="${item.testdesc}" onerror="this.style.display='none'">
+    </div>
+    <div class="card-title-col">
+      <span class="card-title">${item.testdesc}</span>
+      <span class="card-cat" style="background:${ga};color:#fff">${CAT_LABEL[item.category] ?? item.category}</span>
+    </div>
+    <div class="card-badge" style="background:${ga};color:#fff;display:flex;align-items:center;gap:4px">PR ${fmt(item.testscore)}　<span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${c.accent};flex-shrink:0;box-shadow:0 0 0 3px rgba(255,255,255,0.4)"></span>${lbl}</div>
+  </div>
+  <div class="card-divider" style="background:#E5E7EB"></div>
+  <div class="card-body cd-body">
+    ${!isCardio && (extra4 || extra5) ? `<div class="cd-main-row">${extra4}${extra5}</div><div class="cd-div" style="background:#F3F4F6"></div>` : ""}
+    <div class="cd-lbl-row"><span class="cd-sub-lbl">測量值 Measurements</span></div>
+    <div class="cd-post-row">${postBoxes}</div>
+    <div style="flex:1"></div>
+    <div class="score-row">
+      <span class="score-num">${fmt(item.result)}</span>
+      <span class="score-unit">${itemUnit(item)}</span>
+    </div>
+    <div class="lvl-range-row">
+      <div class="lvl-row">
+        <div class="lvl-dot" style="background:#6B7280"></div>
+        <span class="lvl-txt" style="color:#6B7280">${lbl} · 位於同齡 ${fmt(item.testscore)}%</span>
+      </div>
+      <span class="range-normal-lbl">正常範圍 ${goal}${itemUnit(item) ? " " + itemUnit(item) : ""}</span>
+    </div>
+    <div class="range-track" style="background:#E5E7EB">
+      <div class="range-fill" style="width:${Math.min(item.testscore, 100)}%;background:#9CA3AF"></div>
+    </div>
+  </div>
+</div>`;
+      }
+
+      /* ════════════════════════════════════════════
+         RENDER: 折返走特別卡 (3m-shuttle-walk / walk-2p44m)
+         ════════════════════════════════════════════ */
+      const SHUTTLE_WALK_IDS = new Set(["3m-shuttle-walk", "walk-2p44m"]);
+      function isShuttleWalk(item) {
+        return SHUTTLE_WALK_IDS.has(item.itemid);
+      }
+
+      const TESTDESC_OVERRIDE = { "walk-2p44m": "2.44公尺行走" };
+
+      function renderShuttleWalkCard(item, sex) {
+        const c = cardColors(item.testscore);
+        const lbl = prLabel(item.testscore);
+        const title = TESTDESC_OVERRIDE[item.itemid] ?? item.testdesc;
+        const icon = iconPath(item.category, item.itemid, item.testdesc);
+        const goal = parseGoal(item.goal);
+        const ga = genderAccent(sex);
+
+        // Phase data (value1=總時間 value2=坐-站 value3=行走速度 value4=過彎 value5=站-坐)
+        const fv = (v, dec = 1) =>
+          v != null && v !== 0 ? Number(v).toFixed(dec) : "--";
+        const v1 = fv(item.value2); // 坐-站時間 s
+        const v2 = fv(item.value3, 2); // 行走速度 m/s
+        const v3 = fv(item.value4); // 過彎時間 s
+        const v4 = fv(item.value5); // 站-坐時間 s
+
+        // tug.png overlay label positions (% of 380×220 image, mapped to container)
+        // top-left origin; image fills container exactly (object-fit:fill, matched aspect ratio)
+        const imgSrc =
+          sex === "女"
+            ? "images/tug_f.webp"
+            : "images/tug_m.webp";
+
+        return `<div class="metric-card sw-card">
+  <div class="card-accent" style="background:${ga}"></div>
+  <div class="card-hdr">
+    <div class="card-icon" style="background:${ga}">
+      <img src="${icon}" alt="${title}" onerror="this.style.display='none'">
+    </div>
+    <div class="card-title-col">
+      <span class="card-title">${title}</span>
+      <span class="card-cat" style="background:${ga};color:#fff">${CAT_LABEL[item.category] ?? item.category}</span>
+    </div>
+    <div class="card-badge" style="background:${ga};color:#fff;display:flex;align-items:center;gap:4px">PR ${fmt(item.testscore)}　<span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${c.accent};flex-shrink:0;box-shadow:0 0 0 3px rgba(255,255,255,0.4)"></span>${lbl}</div>
+  </div>
+  <div class="card-divider" style="background:#E5E7EB"></div>
+  <div class="card-body sw-body">
+    <div class="sw-row">
+      <!-- tug.png base + overlaid phase labels (no background) -->
+      <div class="sw-img-wrap">
+        <img src="${imgSrc}" alt="折返走示意圖">
+        <div class="sw-ov" style="left:2%;top:39%;color:#6B7280">坐-站 <b>${v1}s</b></div>
+        <div class="sw-ov" style="left:28%;top:50%;color:#6B7280">行走 <b>${v2}m/s</b></div>
+        <div class="sw-ov sw-ov-vert" style="left:86%;top:8%;color:#6B7280">過彎 <b>${v3}s</b></div>
+        <div class="sw-ov" style="left:2%;top:93%;color:#6B7280">站-坐 <b>${v4}s</b></div>
+      </div>
+      <!-- right: total time tile -->
+      <div class="sw-total-box" style="background:#F3F4F6">
+        <span class="sw-total-lbl">總時間 Total</span>
+        <span class="sw-total-val" style="color:#6B7280">${fmt(item.result)}</span>
+        <span class="sw-total-unit">${itemUnit(item)}</span>
+      </div>
+    </div>
+    <div class="sw-footer-lbl">
+      <span style="display:flex;align-items:center;gap:3px">
+        <span style="width:8px;height:8px;border-radius:50%;background:#6B7280;flex-shrink:0;display:inline-block"></span>
+        <span style="color:#6B7280;font-weight:600">${lbl} · 位於同齡 ${fmt(item.testscore)}%</span>
+      </span>
+      <span>正常範圍 ${goal}${itemUnit(item) ? " " + itemUnit(item) : ""}</span>
+    </div>
+  </div>
+</div>`;
+      }
+
+      /* ════════════════════════════════════════════
+         RENDER: FOOTER
+         ════════════════════════════════════════════ */
+      function renderFooter(sex = "男") {
+        return `<div class="footer" style="background:${genderAccent(sex)}">
+  <span class="footer-l"></span>
+  <span class="footer-r">https://heqinghealth.com/</span>
+</div>`;
+      }
+
+      /* ════════════════════════════════════════════
+         MAIN RENDER
+         ════════════════════════════════════════════ */
+      function render(apiData) {
+        // 解構預設值只在 undefined 時生效；後端在沒有受測者時回傳 profile: null
+        // → 必須用 || {} 才不會在 profile.gender 崩潰
+        // Destructuring defaults don't apply to null; the API returns null when no subject is set.
+        const profile = (apiData && apiData.profile) || {};
+        const results = (apiData && apiData.results) || [];
+        const hasProfile = !!(profile && (profile.name || profile.id));
+        const sex = normSex(profile.gender);
+
+        // 雷達圖 active 標籤底線顏色依性別切換 / Radar active label underline color by gender
+        document.documentElement.style.setProperty(
+          "--radar-active-color",
+          sex === "女" ? "#b13e7a" : "#4f46e5",
+        );
+
+        // 背景色依性別切換
+        document.body.style.background =
+          sex === "女"
+            ? "linear-gradient(160deg, #fdf2f8 0%, #f5c6e0 55%, #fce7f3 100%)"
+            : "linear-gradient(160deg, #ede9fe 0%, #c7d2fe 55%, #dde1fa 100%)";
+
+        const overall = computeOverall(results);
+
+        const now = new Date(REPORT.day + "T00:00:00");
+        const dateStr =
+          `${now.getFullYear()}.` +
+          String(now.getMonth() + 1).padStart(2, "0") +
+          "." +
+          String(now.getDate()).padStart(2, "0");
+
+        // 分頁：第 1 頁最多 ROWS_PAGE1×COLS 張，後續每頁 ROWS_PAGEN×COLS 張
+        const pages = [];
+        let idx = 0;
+        const cap1 = ROWS_PAGE1 * COLS;
+        const capN = ROWS_PAGEN * COLS;
+
+        pages.push({ first: true, cards: results.slice(0, cap1) });
+        idx = Math.min(cap1, results.length);
+
+        while (idx < results.length) {
+          pages.push({ first: false, cards: results.slice(idx, idx + capN) });
+          idx += capN;
+        }
+
+        const pagesHtml = pages
+          .map((page) => {
+            // 卡片每兩個一列
+            const rowsHtml = [];
+            for (let i = 0; i < page.cards.length; i += COLS) {
+              const pair = page.cards
+                .slice(i, i + COLS)
+                .map((m) =>
+                  isShuttleWalk(m)
+                    ? renderShuttleWalkCard(m, sex)
+                    : isSpecial(m)
+                      ? renderSpecialCard(m, sex)
+                      : renderMetricCard(m, sex),
+                )
+                .join("");
+              rowsHtml.push(`<div class="cards-row">${pair}</div>`);
+            }
+
+            if (page.first) {
+              return `<div class="page">
+  ${renderHeader(overall, dateStr, false, sex)}
+  <div class="info-row">
+    ${renderProfileCard(profile)}
+    ${renderOverviewCard(results, sex)}
+  </div>
+  <div class="cards-area">
+    ${rowsHtml.join("")}
+  </div>
+  ${renderFooter(sex)}
+</div>`;
+            } else {
+              return `<div class="page">
+  ${renderHeader(overall, dateStr, true, sex)}
+  <div class="cards-area cards-area-full">
+    ${rowsHtml.join("")}
+  </div>
+  ${renderFooter(sex)}
+</div>`;
+            }
+          })
+          .join("\n");
+
+        document.getElementById("report").innerHTML =
+          pagesHtml ||
+          '<div class="state-box">尚無測驗結果  No results yet</div>';
+      }
+
+      /* ════════════════════════════════════════════
+         CAROUSEL + TYPING EFFECT
+         ════════════════════════════════════════════ */
+      let carouselTimer = null;
+      let typeTimer = null;
+      const CAROUSEL_INTERVAL = 5000; // ms per item
+
+      /** 逐字打字效果 / Typing effect */
+      function typeText(textEl, cursorEl, text, speed = 28) {
+        if (typeTimer) {
+          clearInterval(typeTimer);
+          typeTimer = null;
+        }
+        textEl.textContent = "";
+        if (cursorEl) cursorEl.style.display = "inline-block";
+        let i = 0;
+        typeTimer = setInterval(() => {
+          if (i < text.length) {
+            textEl.textContent += text[i++];
+          } else {
+            clearInterval(typeTimer);
+            typeTimer = null;
+            if (cursorEl) cursorEl.style.display = "none";
+          }
+        }, speed);
+      }
+
+      /** 單步：更新雷達圖 HTML 標籤高亮（CSS class）+ 左側面板 */
+      function carouselStep(metrics, idx) {
+        // 重置所有標籤
+        metrics.forEach((m, i) => {
+          const rt = document.getElementById(`rt_${i}`);
+          if (rt) rt.textContent = m.testdesc;
+          const g = document.getElementById(`rl_${i}`);
+          if (g) g.classList.remove("rl-active");
+        });
+
+        // 啟動目前標籤
+        const m = metrics[idx];
+        const rt = document.getElementById(`rt_${idx}`);
+        if (rt) rt.textContent = `「${m.testdesc}」`;
+        const g = document.getElementById(`rl_${idx}`);
+        if (g) g.classList.add("rl-active");
+
+        // 更新左側面板
+        const catName = CAT_LABEL[m.category] || m.category;
+        const metricEl = document.getElementById("ov-ex-metric");
+        if (metricEl) metricEl.textContent = m.testdesc;
+        const textEl = document.getElementById("ov-ex-text");
+        const cursorEl = document.getElementById("ov-ex-cursor");
+        if (textEl) {
+          const sugg =
+            (EXERCISE_SUGG[catName] && EXERCISE_SUGG[catName][m.itemid]) ||
+            "持續保持良好的運動習慣，均衡飲食，維持健康體能。";
+          typeText(textEl, cursorEl, sugg);
+        }
+      }
+
+      /** 啟動輪播 / Start carousel */
+      function startCarousel(metrics) {
+        if (!metrics.length) return;
+        if (carouselTimer) {
+          clearInterval(carouselTimer);
+          carouselTimer = null;
+        }
+        let idx = 0;
+        carouselStep(metrics, idx);
+        carouselTimer = setInterval(() => {
+          idx = (idx + 1) % metrics.length;
+          carouselStep(metrics, idx);
+        }, CAROUSEL_INTERVAL);
+
+        // 列印 / PDF 時移除「」，列印後補回
+        window.addEventListener("beforeprint", () => {
+          metrics.forEach((m, i) => {
+            const rt = document.getElementById(`rt_${i}`);
+            if (rt) rt.textContent = m.testdesc;
+          });
+        });
+        window.addEventListener("afterprint", () => {
+          const rt = document.getElementById(`rt_${idx}`);
+          if (rt) rt.textContent = `「${metrics[idx].testdesc}」`;
+        });
+      }
+
+      /* ════════════════════════════════════════════
+         LOAD
+         ════════════════════════════════════════════ */
+      // itemid → unit lookup built from testrules (fallback when result unit is "")
+      const _unitMap = {"reaction-time": "sec", "handgrip": "kg", "sit-up": "count", "sit-and-reach": "cm", "single-leg-stance-eyes-closed": "sec", "chair-stand-30s": "次", "arm-curl-30s": "次", "march-in-place-2min": "次", "chair-sit-and-reach": "cm", "back-scratch": "cm", "walk-2p44m": "sec", "3m-shuttle-walk": "sec", "eyes-open-balance": "sec", "functional-reach": "cm", "sit-to-stand-5x": "sec", "calf-circumference": "cm", "prefrailty-survey": "pt", "sppb-balance": "sec", "sppb-gait-4m": "sec", "sppb-chair-stand-5x": "sec"};
+      function itemUnit(item) {
+        return item.unit || _unitMap[item.itemid] || "";
+      }
+
+      window.showReport = (data) => {
+        REPORT = data;
+        render(data);
+        applyScreenScale();
+        startCarousel(data.results);
+      };
+
+      /* ════════════════════════════════════════════
+         SCREEN SCALE  螢幕自動縮放（列印不受影響）
+         讓 A4 頁面自動撐滿視窗寬度，上限 1.5×
+         ════════════════════════════════════════════ */
+      function applyScreenScale() {
+        const bodyPad = window.innerWidth < 760 ? 0 : 48; // body padding: 24px × 2
+        const available = window.innerWidth - bodyPad;
+        const scale = Math.min(available / 794, 1.5);
+        document.getElementById("report").style.zoom = String(scale);
+      }
+
+      window.addEventListener("resize", applyScreenScale);
+
+      document.getElementById("report").innerHTML = '<div class="state-box">請從後台的受測者頁面開啟報告</div>';
+    </script>
+  </body>
+</html>

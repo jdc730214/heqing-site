@@ -11,6 +11,16 @@
       }
     },
     {
+      "route": "/bodygo-admin",
+      "rewrite": "/bodygo-admin/index.html"
+    },
+    {
+      "route": "/bodygo-admin/assets/*",
+      "headers": {
+        "Cache-Control": "public, max-age=31536000, immutable"
+      }
+    },
+    {
       "route": "/icope",
       "rewrite": "/icope/index.html"
     },
@@ -137,6 +147,7 @@
     "exclude": [
       "/.well-known/*",
       "/admin/*",
+      "/bodygo-admin/*",
       "/icope/*",
       "/bodygo3_0/*",
       "/sitemap.xml",

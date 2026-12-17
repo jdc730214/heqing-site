@@ -92,6 +92,9 @@
   .agree{ display:flex; align-items:center; gap:10px; margin-top:14px; font-size:16px; }
   .agree input{ width:24px; height:24px; accent-color:var(--cyan); }
 
+  .cloud{ margin-top:14px; padding-top:2px; border-top:1px solid var(--line); }
+  .cloud p{ font-size:13px; line-height:1.6; color:var(--sub); margin-top:8px; }
+
   .done{ text-align:center; padding:26px 6px 8px; }
   .done .ring{ width:84px; height:84px; margin:0 auto 14px; border-radius:50%; border:2px solid var(--ok);
     display:flex; align-items:center; justify-content:center; box-shadow:0 0 22px rgba(95,240,181,.35); }
@@ -180,13 +183,18 @@
         <li><b>健康狀況確認：</b>本人確認目前身體健康，無心臟病、高血壓、骨骼關節損傷或其他不適合進行體能測試之疾病或症狀。</li>
         <li><b>風險自行承擔：</b>本人了解體適能評估涉及一定程度之身體活動，本人自願承擔參與過程中可能發生之一切風險，包括但不限於扭傷、肌肉痠痛或其他運動傷害。</li>
         <li><b>免除責任：</b>本人同意免除本活動之主辦單位、導師、工作人員及相關志工因本次評估活動所可能產生之任何法律責任，惟因故意或重大過失所致之損害不在此限。</li>
-        <li><b>個人資料使用同意：</b>本人同意主辦單位依據《個人資料保護法》蒐集、處理及利用本人填寫之個人資料（包括姓名、生日、身高、體重等），用途僅限於本次體適能評估結果之記錄與分析，不對外公開或轉讓第三方。</li>
+        <li><b>個人資料使用同意：</b>本人同意主辦單位依據《個人資料保護法》蒐集、處理及利用本人填寫之個人資料（包括姓名、生日、身高、體重等），用途僅限於本次體適能評估結果之記錄與分析，不對外公開或轉讓第三方。是否另外上傳雲端保存，由本人於下方自行勾選決定。</li>
         <li><b>緊急聯絡授權：</b>若評估過程中發生緊急狀況，本人授權工作人員採取必要之急救措施，並通知緊急聯絡人。</li>
       </ol>
       <p>本人已詳細閱讀以上條款，充分理解其內容，並自願同意遵守上述規定。</p>
       <p class="privacy">資料傳送說明：您填寫的資料會經由禾青醫電的伺服器加密轉送到上方這台測試機，測試機收到後即從伺服器刪除；若測試機未收取，最長保留 24 小時後自動刪除。</p>
     </div>
     <label class="agree"><input type="checkbox" id="lawCheck"><span>已詳閱並同意以上內容</span></label>
+    <!-- 上傳雲端另外同意，可以不勾。測試機的 QR code 帶 c=1（後台已替該台指定單位）才顯示 -->
+    <div class="cloud hidden" id="cloudBox">
+      <label class="agree"><input type="checkbox" id="cloudCheck"><span>同意將檢測成績上傳雲端保存（可不勾選）</span></label>
+      <p>由檢測單位與禾青醫電保存。上傳姓名、生日、性別、編號、身高、體重、腰圍、臀圍與體適能成績，供日後查詢、比較歷次變化與列印報告；不含照片與影像。資料存放在微軟 Azure 位於日本的伺服器，保存到您要求刪除或檢測單位停止使用為止。您可以隨時向檢測單位要求查詢、更正或刪除。不勾選不影響檢測。</p>
+    </div>
     <div class="row2">
       <button type="button" class="btn ghost" id="back">上一步</button>
       <button type="button" class="btn" id="submit" disabled>送出</button>
@@ -213,6 +221,8 @@
   const qs = new URLSearchParams(location.search);
   const M = (qs.get("m") || "").trim();
   const T = (qs.get("t") || "").trim();
+  const ASK_CLOUD = qs.get("c") === "1";
+  $("cloudBox").classList.toggle("hidden", !ASK_CLOUD);
 
   const pages = ["pgLoading", "pgError", "pgForm", "pgNotice", "pgDone"];
   function show(id) {
@@ -285,6 +295,7 @@
       gender,
       height_cm: num("height"), weight_kg: num("weight"), waist_cm: num("waist"), hip_cm: num("hip"),
       lawCheck: $("lawCheck").checked,
+      cloudCheck: ASK_CLOUD && $("cloudCheck").checked,
     };
     try {
       const r = await fetch(`${API}/form/submit`, {
@@ -312,7 +323,7 @@
     $("pgForm").reset();
     ["by", "bm", "bd"].forEach((id) => ($(id).value = ""));
     gender = ""; [...$("gender").children].forEach((x) => x.classList.remove("on"));
-    $("lawCheck").checked = false; $("submit").disabled = true;
+    $("lawCheck").checked = false; $("cloudCheck").checked = false; $("submit").disabled = true;
     show("pgForm");
   });
 
