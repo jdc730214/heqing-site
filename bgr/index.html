@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#06121b">
+<title>我的體適能報告｜禾青醫電</title>
+<!--
+  手機拿報告（2026-12-17）。測試機報告頁的 QR：https://heqinghealth.com/bgr/?openExternalBrowser=1#<編號>.<鑰匙>
+  用編號向 bodygo-cloud-api 取回加密檔（24 小時後刪除），再用 # 後面的鑰匙在手機上解開；鑰匙不會送到任何伺服器。
+  內容格式見 bodygo3.0 前端 main.js 的 report:photo。
+-->
+<style>
+  :root{ --bg:#06121b; --panel:#0e2434; --line:rgba(127,212,255,.22); --cyan:#3fd0ff; --text:#e8f6ff; --sub:#9dbfd2; }
+  *{ box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent; }
+  body{ font-family:"PingFang TC","Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif; font-size:17px; line-height:1.6; min-height:100vh; background:var(--bg); color:var(--text);
+    padding:max(20px, env(safe-area-inset-top)) 16px 120px; }
+  main{ max-width:620px; margin:0 auto; }
+  h1{ font-size:24px; line-height:1.4; }
+  .sub{ font-size:16px; color:var(--sub); }
+  img{ display:block; width:100%; height:auto; border-radius:8px; margin-top:16px; background:#fff; }
+  .msg{ margin-top:24px; padding:24px 20px; border:1px solid var(--line); border-radius:16px; background:var(--panel); }
+  .msg b{ display:block; font-size:20px; margin-bottom:4px; }
+  .bar{ position:fixed; left:0; right:0; bottom:0; padding:12px 16px max(16px, env(safe-area-inset-bottom)); background:linear-gradient(rgba(6,18,27,0), var(--bg) 28%); }
+  .bar button{ display:block; width:100%; max-width:620px; height:56px; margin:0 auto; border:0; border-radius:14px; background:var(--cyan); color:#04202c; font:700 19px/1 inherit; font-family:inherit; cursor:pointer; }
+  .bar button:focus-visible{ outline:3px solid #fff; outline-offset:2px; }
+  [hidden]{ display:none !important; }
+</style>
+</head>
+<body>
+<main>
+  <h1>我的體適能報告</h1>
+  <p class="sub" id="lead" hidden>請在 24 小時內存到手機，之後這個連結就會失效。</p>
+  <div class="msg" id="msg" role="status"><b>正在打開報告…</b></div>
+  <div id="pages"></div>
+</main>
+<div class="bar" id="bar" hidden><button id="save">存到手機</button></div>
+<script>
+(() => {
+  const API = location.hostname === "localhost" ? "http://localhost:7120/api" : "https://bodygo-cloud-api.azurewebsites.net/api";
+  const $ = (id) => document.getElementById(id);
+  const say = (title, text) => { $("msg").innerHTML = "<b></b><span></span>"; $("msg").children[0].textContent = title; $("msg").children[1].textContent = text; };
+  const bytes = (s) => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
+  const apple = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+  let files = [];
+
+  async function load() {
+    const m = /^#([A-Za-z0-9_-]{22})\.([A-Za-z0-9_-]{43})$/.exec(location.hash);
+    if (!m) return say("連結不完整", "請重新掃描測試機上的 QR code。");
+    let r;
+    try { r = await fetch(API + "/photo/" + m[1], { cache: "no-store" }); }
+    catch { return say("連不上網路", "請確認手機有網路，再重新整理這一頁。"); }
+    if (r.status === 404) return say("這份報告已經過期", "報告圖片只保留 24 小時。需要的話，請向檢測單位索取。");
+    if (!r.ok) return say("暫時打不開", "請過一會兒再重新整理這一頁。");
+    let plain;
+    try {
+      const data = new Uint8Array(await r.arrayBuffer());
+      const key = await crypto.subtle.importKey("raw", bytes(m[2]), "AES-GCM", false, ["decrypt"]);
+      plain = await crypto.subtle.decrypt({ name: "AES-GCM", iv: data.subarray(0, 12) }, key, data.subarray(12));
+    } catch { return say("連結不正確", "請重新掃描測試機上的 QR code。"); }
+    const view = new DataView(plain), d = new Date(r.headers.get("date") || Date.now());
+    const day = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+    for (let p = 0; p < plain.byteLength; ) {
+      const n = view.getUint32(p);
+      files.push(new File([new Uint8Array(plain, p + 4, n)], "BodyGo報告_" + day + "_" + (files.length + 1) + ".jpg", { type: "image/jpeg" }));
+      p += 4 + n;
+    }
+    files.forEach((f, i) => { const img = new Image(); img.alt = "報告第 " + (i + 1) + " 頁"; img.src = URL.createObjectURL(f); $("pages").append(img); });
+    $("msg").hidden = true; $("lead").hidden = $("bar").hidden = false;
+  }
+
+  // iPhone 用分享選單的「儲存影像」才會進相簿；其他手機直接下載
+  $("save").onclick = async () => {
+    if (apple && navigator.canShare?.({ files })) {
+      try { await navigator.share({ files }); } catch { /* 取消分享 */ }
+      return;
+    }
+    for (const f of files) {
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(f); a.download = f.name;
+      document.body.append(a); a.click(); a.remove();
+      await new Promise((r) => setTimeout(r, 600));
+    }
+    $("save").textContent = "已下載，可在相簿或下載資料夾找到";
+  };
+  addEventListener("hashchange", () => location.reload());
+  load();
+})();
+</script>
+</body>
+</html>

@@ -135,6 +135,12 @@
       }
     },
     {
+      "route": "/bgr/*",
+      "headers": {
+        "Cache-Control": "no-cache"
+      }
+    },
+    {
       "route": "/azure-cost",
       "rewrite": "/azure-cost/index.html"
     }
@@ -177,6 +183,7 @@
       "/azure-cost/*",
       "/exercise/*",
       "/bgp/*",
+      "/bgr/*",
       "/cognitive/*"
     ]
   }

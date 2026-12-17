@@ -9,6 +9,7 @@ Disallow: /admin-login.html
 Disallow: /bodygo-admin/
 Disallow: /exercise/
 Disallow: /bgp/
+Disallow: /bgr/
 Disallow: /cognitive/
 
 # Sitemap
